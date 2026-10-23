@@ -73,6 +73,37 @@ test('middle insertion preserves unique slots, row alignment and remounting', as
   }
 });
 
+for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+  test(`ad replacement and removal: ${columns} columns remain aligned without overlaps`, async ({ page }) => {
+    await page.goto(`/home?virtual=1&width=${width}`);
+    await runChecks(page, '#run-refresh', 'refreshResults');
+    const aligned = () => page.locator('[data-bxl-cell="tweet"]').evaluateAll(cells => {
+      if (!cells.length) return false; // X may be between unmount and remount.
+      const columns = Number(cells[0].parentElement.style.getPropertyValue('--bxl-columns'));
+      const rows = new Map();
+      for (const [index, cell] of cells.entries()) {
+        if (Number(cell.dataset.bxlIndex) !== index) return false;
+        const row = Math.floor(index / columns);
+        if (!rows.has(row)) rows.set(row, []);
+        rows.get(row).push(cell.firstElementChild.getBoundingClientRect());
+      }
+      const bounds = [...rows.values()];
+      return bounds.every((row, index) => row.every(rect => Math.abs(rect.top - row[0].top) < 2) &&
+        (!index || row[0].top >= Math.max(...bounds[index - 1].map(rect => rect.bottom))));
+    });
+    for (let replacement = 0; replacement < 5; replacement++) {
+      await page.evaluate(() => window.replacePreviewPost(1));
+      await expect.poll(aligned).toBe(true);
+    }
+    await page.evaluate(() => window.replacePreviewPost(2, true));
+    await expect.poll(aligned).toBe(true);
+    await page.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight));
+    await expect(page.locator('[data-bxl-index="0"]')).toHaveCount(0);
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect.poll(aligned).toBe(true);
+  });
+}
+
 test('a real failed media request cannot leave autoplay permission behind', async ({ page }) => {
   await page.goto('/i/history/likes');
   await expect(page.locator('[data-bxl-grid]')).toBeVisible();

@@ -384,6 +384,11 @@
         loaded += amount;
         renderNative();
       };
+      window.replacePreviewPost = (position, remove = false) => {
+        source.splice(position, 1, ...(remove ? [] : [freshId++]));
+        if (remove) loaded--;
+        renderNative();
+      };
       const refreshHome = document.querySelector('#refresh-home');
       const runRefresh = document.querySelector('#run-refresh');
       refreshHome.hidden = runRefresh.hidden = location.pathname !== '/home';

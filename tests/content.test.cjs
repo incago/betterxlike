@@ -79,6 +79,28 @@ test("reordering mounted posts preserves cached peers and subsequent insertion o
   assert.deepEqual([...grid.querySelectorAll('[data-bxl-cell="tweet"]')].map(cell => cell.dataset.bxlIndex), ['0', '1', '2', '3', '4', '5']);
 });
 
+test("repeated ad replacements and deleted posts do not retain holes in mounted rows", async t => {
+  const page = setup(); t.after(page.close); await page.settle();
+  const grid = page.document.querySelector('#timeline');
+  const cells = [...grid.querySelectorAll('[data-bxl-cell="tweet"]')];
+  cells[4].remove(); await page.settle(); // Retain an offscreen tail's identity.
+  for (let id = 100; id < 110; id++) {
+    // Ads may replace the whole cell or reuse its React DOM node.
+    const ad = grid.children[1];
+    if (id % 2) ad.innerHTML = `<div><article data-testid="tweet"><a href="/ad/status/${id}/analytics">Ad</a></article></div>`;
+    else ad.outerHTML = tweet(id);
+    await page.settle();
+    assert.deepEqual([...grid.querySelectorAll('[data-bxl-cell="tweet"]')].map(cell => cell.dataset.bxlIndex), ['0', '1', '2', '3']);
+  }
+  grid.children[2].remove(); await page.settle();
+  assert.deepEqual([...grid.querySelectorAll('[data-bxl-cell="tweet"]')].map(cell => cell.dataset.bxlIndex), ['0', '1', '2']);
+  grid.insertBefore(cells[4], page.document.querySelector('#loader')); await page.settle();
+  assert.equal(cells[4].dataset.bxlIndex, '3', 'offscreen tail shifts only for the deleted post');
+  page.setEnabled(false); await page.settle();
+  page.setEnabled(true); await page.settle();
+  assert.deepEqual([...grid.querySelectorAll('[data-bxl-cell="tweet"]')].map(cell => cell.dataset.bxlIndex), ['0', '1', '2', '3']);
+});
+
 test("applies to likes, keeps original React nodes, native inline styles, and click handlers", async (t) => {
   const page = setup(); t.after(page.close);
   const article = page.document.querySelector("article");

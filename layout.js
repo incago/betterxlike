@@ -154,6 +154,30 @@
         }
         this.nextIndex = Math.max(this.nextIndex, start);
       }
+      this.compact(tweets);
+    }
+
+    compact(tweets) {
+      if (tweets.length < 2) return;
+      const start = this.indices.get(tweets[0].key);
+      const end = this.indices.get(tweets[tweets.length - 1].key);
+      const removed = end - start + 1 - tweets.length;
+      if (removed <= 0) return;
+      // X mounts a contiguous window. Missing identities *inside* that window
+      // were removed/replaced (for example a refreshed ad), not scrolled away.
+      // Retaining their slots leaves holes in rows and gives adjacent native
+      // cells incompatible slot heights/rises. Keep history outside the window.
+      const mounted = new Set(tweets.map(record => record.key));
+      for (const [key, index] of this.indices) {
+        if (index >= start && index <= end && !mounted.has(key)) {
+          this.indices.delete(key);
+          this.heights.delete(key);
+        } else if (index > end) this.indices.set(key, index - removed);
+      }
+      tweets.forEach((record, index) => this.indices.set(record.key, start + index));
+      this.positions = new Map([...this.indices].map(([key, index]) => [index, key]));
+      this.nextIndex -= removed;
+      this.columns = 0;
     }
 
     atNativeStart(cell) {
