@@ -104,6 +104,88 @@ for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
   });
 }
 
+for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+  test(`not interested: ${columns} columns stay aligned through feedback and undo`, async ({ page }) => {
+    await page.goto(`/home?virtual=1&width=${width}`);
+    await page.evaluate(() => enableTestGrids());
+    const grid = page.locator('#timeline');
+    await expect(grid).toHaveCSS('--bxl-columns', String(columns));
+    await expect(grid.locator('[data-bxl-index="6"]')).toHaveCount(1);
+
+    // Replace two adjacent tweets and let the native undo button restore each node.
+    const start = columns === 2 ? 1 : 2;
+    await page.evaluate(start => {
+      window.freezePreviewOffsets(true);
+      for (const id of [start, start + 1]) {
+        const cell = document.querySelector(`[data-source-index="${id}"]`);
+        const original = cell.firstElementChild;
+        const notice = document.createElement('div');
+        notice.style.cssText = 'display: flex; justify-content: space-between; align-items: start; padding: 16px; min-height: 160px';
+        notice.innerHTML = '보내주신 피드백은 타임라인을 개선하는 데 사용됩니다. <button>실행 취소</button>';
+        notice.querySelector('button').onclick = () => notice.replaceWith(original);
+        original.replaceWith(notice);
+      }
+    }, start);
+
+    const check = async count => {
+      await expect(grid.locator('[data-bxl-cell="other"]')).toHaveCount(count);
+      await expect.poll(() => grid.evaluate((grid, columns) => {
+        const rect = cell => cell.firstElementChild.getBoundingClientRect();
+        const tweets = [...grid.querySelectorAll('[data-bxl-cell="tweet"]')].map(rect);
+        const notices = [...grid.querySelectorAll('[data-bxl-cell="other"]')].map(rect);
+        const cards = [...tweets, ...notices];
+        return tweets.every((card, i) => Math.abs(card.top - tweets[i - i % columns].top) < 1) &&
+          cards.every((card, i) => cards.slice(i + 1).every(other =>
+            card.bottom <= other.top || other.bottom <= card.top ||
+            card.right <= other.left || other.right <= card.left));
+      }, columns)).toBe(true);
+    };
+
+    await check(2);
+    await page.evaluate(() => window.freezePreviewOffsets(false));
+    await expect.poll(() => page.evaluate(() => window.previewNativeOffsetsMatch())).toBe(true);
+    await check(2);
+    await grid.locator('[data-source-index="0"] button').click();
+    for (const remaining of [1, 0]) {
+      await grid.getByRole('button', { name: '실행 취소' }).last().click();
+      await check(remaining);
+    }
+    await expect(grid.locator(`[data-source-index="${start}"]`)).toHaveAttribute('data-bxl-index', String(start));
+  });
+}
+
+for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+  test(`delayed native offsets: ${columns} columns survive media growth after scrolling`, async ({ page }) => {
+    await page.goto(`/i/history/likes?virtual=1&width=${width}`);
+    await runChecks(page, '#run', 'previewResults');
+    await page.evaluate(() => window.freezePreviewOffsets(true));
+    const offsets = await page.locator('[data-bxl-cell="tweet"]').evaluateAll(cells => Object.fromEntries(cells.map(cell => [cell.dataset.sourceIndex, cell.style.transform])));
+    await page.locator('[data-source-index="0"] .media').evaluate(media => { media.style.height = '950px'; });
+    const aligned = () => page.locator('[data-bxl-cell="tweet"]').evaluateAll(cells => {
+      if (cells.length < 2) return false;
+      const columns = Number(cells[0].parentElement.style.getPropertyValue('--bxl-columns'));
+      const rows = new Map();
+      for (const cell of cells) {
+        const row = Math.floor(Number(cell.dataset.bxlIndex) / columns);
+        if (!rows.has(row)) rows.set(row, []);
+        rows.get(row).push(cell.firstElementChild.getBoundingClientRect());
+      }
+      const bounds = [...rows.values()];
+      return bounds.every((row, index) => row.every(rect => Math.abs(rect.top - row[0].top) < 2) &&
+        (!index || row[0].top >= Math.max(...bounds[index - 1].map(rect => rect.bottom))));
+    });
+    await expect.poll(aligned).toBe(true);
+    // Growth may unmount the tail of the native window. Surviving cells keep
+    // their stale X-owned offsets while their visual cards remain aligned.
+    expect(await page.locator('[data-bxl-cell="tweet"]').evaluateAll((cells, saved) =>
+      cells.every(cell => cell.style.transform === saved[cell.dataset.sourceIndex]), offsets)).toBe(true);
+    await page.evaluate(() => window.freezePreviewOffsets(false));
+    await page.locator('[data-source-index="0"] .media').evaluate(media => { media.style.height = ''; });
+    await expect.poll(() => page.evaluate(() => window.previewNativeOffsetsMatch())).toBe(true);
+    await expect.poll(aligned).toBe(true);
+  });
+}
+
 test('a real failed media request cannot leave autoplay permission behind', async ({ page }) => {
   await page.goto('/i/history/likes');
   await expect(page.locator('[data-bxl-grid]')).toBeVisible();

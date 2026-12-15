@@ -1,5 +1,5 @@
 /* Keep X's absolute offsets and total height under X's control. Divide each
-   row's height between its native slots; move child cards upwards within them.
+   row's height between its native slots; align child cards within them.
    The number of columns follows the available timeline width. */
 (() => {
   "use strict";
@@ -263,7 +263,12 @@
       }
       this.order(tweets);
       const dirtyRows = new Set();
-      for (const record of tweets) {
+      for (const record of records) {
+        if (!record.article) {
+          this.set(record.cell, "--bxl-width", `${width - 32}px`);
+          this.set(record.cell, "--bxl-left", "16px");
+          continue;
+        }
         record.index = this.indices.get(record.key);
         record.column = ((record.index % columns) + columns) % columns;
         record.row = Math.floor(record.index / columns);
@@ -298,17 +303,31 @@
         }
         this.rows.set(row, height);
       }
-      let pending = 0;
+      // X can remount cells with cached Y offsets and publish new offsets later
+      // than our ResizeObserver update. Align against the actual mounted slots,
+      // rather than assuming their native offsets already sum to the new sizes.
+      // Read all rectangles before writing slot heights to avoid mixed geometry.
+      for (const record of records) record.rect = record.cell.getBoundingClientRect();
+      let expectedTop = records[0]?.rect.top || 0;
+      const slotHeight = record => Math.ceil(((this.rows.get(record.row) || 320) + 16) / columns);
+      // A mounted window can begin with feedback partway through a cached row.
+      let pending = first?.column ? (columns - first.column) * slotHeight(first) : 0;
+      let deferredHeight = 0;
       for (const record of records) {
+        const correction = record.rect.width > 0 ? expectedTop - record.rect.top : 0;
         if (record.article) {
-          const slot = Math.ceil(((this.rows.get(record.row) || 320) + 16) / columns);
+          const slot = slotHeight(record);
           this.set(record.cell, "--bxl-slot-height", `${slot}px`);
-          this.set(record.card, "--bxl-rise", `${-record.column * slot}px`);
-          pending = ((columns - 1 - record.column) * slot);
+          this.set(record.card, "--bxl-rise", `${correction - record.column * slot - deferredHeight}px`);
+          expectedTop += slot;
+          pending = (columns - 1 - record.column) * slot;
+          if (!pending) deferredHeight = 0;
         } else {
-          this.set(record.cell, "--bxl-width", `${width - 32}px`);
-          this.set(record.cell, "--bxl-left", "16px");
-          if (record.card) this.set(record.card, "--bxl-rise", `${pending}px`);
+          // Full-width feedback belongs below the entire row. Its native height
+          // advances later rows, but must not push down peers in this one.
+          if (pending) deferredHeight += record.rect.height;
+          if (record.card) this.set(record.card, "--bxl-rise", `${correction + pending}px`);
+          expectedTop += record.rect.height;
         }
         this.signatures.set(record.cell, this.nativeStyle(record.cell));
         if (record.card) this.signatures.set(record.card, this.nativeStyle(record.card));

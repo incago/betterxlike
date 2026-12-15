@@ -179,6 +179,16 @@ html[data-bxl-active] [data-bxl-card] {
   box-sizing: border-box !important;
 }
 
+/* Translated cards can overlap another cell's empty measurement slot.
+   Only the visible contents should receive clicks, including Undo. */
+html[data-bxl-active] [data-bxl-layout="virtual"] > [data-bxl-cell]:has(> [data-bxl-card]) {
+  pointer-events: none !important;
+}
+
+html[data-bxl-active] [data-bxl-layout="virtual"] > [data-bxl-cell] > * {
+  pointer-events: auto !important;
+}
+
 html[data-bxl-active] [data-bxl-layout="virtual"] [data-bxl-card] {
   transform: translateY(var(--bxl-rise, 0px)) !important;
 }

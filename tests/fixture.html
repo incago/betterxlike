@@ -294,6 +294,7 @@
       let pages = 1;
       let removals = 0;
       let renderFrame = 0;
+      let freezeOffsets = false;
       const height = id => measured.get(id) ?? 330;
       const offset = position => Array.from({ length: position }, (_, index) => height(source[index])).reduce((a, b) => a + b, 0);
       const total = () => offset(loaded);
@@ -351,7 +352,7 @@
           }
           const cell = mounted.get(id);
           const transform = `translateY(${offset(position)}px)`;
-          if (cell.style.transform !== transform) cell.style.transform = transform;
+          if ((!freezeOffsets || !cell.style.transform) && cell.style.transform !== transform) cell.style.transform = transform;
         }
         for (const [id, cell] of mounted) {
           if (!wanted.has(id)) {
@@ -367,6 +368,9 @@
       }
       addEventListener('scroll', queueNative, { passive: true });
       addEventListener('resize', queueNative);
+      window.freezePreviewOffsets = value => { freezeOffsets = value; queueNative(); };
+      window.previewNativeOffsetsMatch = () => [...mounted].every(([id, cell]) =>
+        cell.style.transform === `translateY(${offset(source.indexOf(id))}px)`);
       renderNative();
       document.querySelector('#scroll-next').hidden = false;
       document.querySelector('#scroll-next').onclick = () => scrollTo(0, document.scrollingElement.scrollHeight);
