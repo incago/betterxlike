@@ -51,6 +51,18 @@ function setup(url = "https://x.com/i/history/likes", enabled = true, deferSetti
   };
 }
 
+test("repeated status links without a context label occupy distinct slots", async t => {
+  const page = setup(); t.after(page.close);
+  const grid = page.document.querySelector('#timeline');
+  grid.children[2].insertAdjacentHTML('afterend', tweet(1) + tweet(1));
+  await page.settle();
+  const indices = () => [...grid.querySelectorAll('[data-bxl-cell="tweet"]')].map(cell => cell.dataset.bxlIndex);
+  assert.deepEqual(indices(), ['0', '1', '2', '3', '4', '5', '6']);
+  grid.children[3].remove();
+  await page.settle();
+  assert.deepEqual(indices(), ['0', '1', '2', '3', '4', '5']);
+});
+
 test("middle insertions shift cached offscreen posts and preserve unique ordered slots", async t => {
   const page = setup(); t.after(page.close); await page.settle();
   const grid = page.document.querySelector('#timeline');

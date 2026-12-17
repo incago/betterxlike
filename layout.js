@@ -89,11 +89,20 @@
       this.orders = new WeakMap();
     }
 
-    key(article) {
+    key(article, occurrences) {
       const timestamp = article.querySelector('a[href*="/status/"] time');
       const link = timestamp?.closest("a") || article.querySelector('a[href*="/status/"]');
       const id = link?.getAttribute("href")?.match(/\/status\/(\d+)/)?.[1];
-      if (id) return `tweet:${id}`;
+      if (id) {
+        // X can render a pinned post again in its original thread. Separate
+        // the two even when only one is mounted, without matching localized text.
+        const context = article.querySelector('[data-testid="socialContext"]');
+        const key = context ? `context:${id}` : `tweet:${id}`;
+        // Even identical copies in one window must never share a slot or height.
+        const count = occurrences.get(key) || 0;
+        occurrences.set(key, count + 1);
+        return count ? `${key}:${count}` : key;
+      }
       if (!this.identities.has(article)) this.identities.set(article, `node:${++this.identityCounter}`);
       return this.identities.get(article);
     }
@@ -217,11 +226,12 @@
         /translate(?:Y|3d)?\(/.test(cell.style.transform) ||
         getComputedStyle(cell).position === "absolute");
       this.mark(grid, "data-bxl-layout", virtual ? "virtual" : "flow");
+      const occurrences = new Map();
       const records = cells.map(cell => {
         const article = cell.querySelector('article[data-testid="tweet"]');
         const card = article ? [...cell.children].find(child => child === article || child.contains(article)) : cell.firstElementChild;
         if (card) this.mark(card, "data-bxl-card");
-        return { cell, article, card, key: article ? this.key(article) : null };
+        return { cell, article, card, key: article ? this.key(article, occurrences) : null };
       });
       const current = new Set([grid, ...cells, ...records.map(record => record.card).filter(Boolean)]);
       if (this.tail) current.add(this.tail);

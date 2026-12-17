@@ -45,6 +45,44 @@ for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
   });
 }
 
+test('a pinned post and its timeline copy keep independent positions and heights', async ({ page }) => {
+  await page.goto('/incago?width=1320');
+  const grid = page.locator('#timeline');
+  await grid.evaluate(grid => {
+    // A profile can show the same status at the top and in a thread farther down.
+    const cells = Array.from({ length: 28 }, (_, index) => {
+      const cell = makeTweet(index === 0 ? 20 : index);
+      cell.style.cssText = `position:absolute; transform:translateY(${index * 100}px)`;
+      return cell;
+    });
+    cells[0].querySelector('article').insertAdjacentHTML('afterbegin', '<div data-testid="socialContext">메인에 올림</div>');
+    cells[0].querySelector('.media').style.height = '550px';
+    grid.replaceChildren(...cells);
+    enableTestGrids();
+  });
+  const checkRows = async () => {
+    await expect(grid.locator('[data-bxl-cell="tweet"]')).toHaveCount(28);
+    await expect.poll(() => grid.evaluate(grid => {
+      const cells = [...grid.children];
+      const cards = cells.map(cell => cell.firstElementChild.getBoundingClientRect());
+      return cells.every((cell, i) => Number(cell.dataset.bxlIndex) === i &&
+        Math.abs(cards[i].top - cards[i - i % 4].top) < 1 &&
+        (i % 4 || !i || cards[i].top >= Math.max(...cards.slice(i - 4, i).map(card => card.bottom)) + 16));
+    })).toBe(true);
+  };
+  await checkRows();
+  const remainingIndex = await grid.evaluate(async grid => {
+    const head = [...grid.children].slice(0, 20);
+    for (const cell of head) cell.remove();
+    await settle();
+    const index = grid.firstElementChild.dataset.bxlIndex;
+    grid.prepend(...head.map(cell => cell.cloneNode(true)));
+    return index;
+  });
+  expect(remainingIndex).toBe('20');
+  await checkRows();
+});
+
 test('middle insertion preserves unique slots, row alignment and remounting', async ({ page }) => {
   await page.goto('/i/history/likes?virtual=1');
   await runChecks(page, '#run', 'previewResults');
