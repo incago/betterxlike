@@ -39,7 +39,7 @@ From version 1.5.4, new installations or missing page preferences default to **G
 
 Post details, messages, notifications, Explore, follower lists and pages without a tweet timeline keep X’s original layout. Selecting **Default list** restores X’s layout, sidebar and video behavior for that page.
 
-Available content widths of at least 1060px, 800px and 540px produce four, three and two columns respectively. Below 540px, posts appear in one column. Resizing the window updates the layout automatically.
+Available content widths of at least 1520px, 1144px and 768px produce four, three and two columns respectively. Below 768px, posts appear in one column. Resizing the window updates the layout automatically.
 
 The extension styles existing X elements rather than copying posts. Links, buttons, media controls and X’s own text truncation remain in place. X keeps control of virtual scrolling and loading; the extension adjusts measured cell slots and positions cards inside them.
 
@@ -75,7 +75,7 @@ Version 1.5.2 adds Japanese translations and passed 56 automated tests, includin
 
 Version 1.5.3 fixes new home posts appearing above the reachable scroll area after clicking Show posts. It rebases the cached order when posts are prepended and resets obsolete order/height measurements when X replaces or crops the same timeline at its native origin. X retains control of scroll offsets and total height.
 
-All 59 automated tests passed. The Home refresh test at `/home?virtual=1` checks batches of 1, 3 and 35 new posts, first-row alignment, reachable scroll origin, returning after scrolling and enabling the grid after a native refresh. Add `&width=500`, `&width=800` or `&width=1000` to constrain available content width for one, two or three columns. Local browser checks passed 21 items for each of one through four columns, plus 16 existing virtual-scroll checks. The current logged-in X website still needs a separate check.
+All 59 automated tests passed. The Home refresh test at `/home?virtual=1` checks batches of 1, 3 and 35 new posts, first-row alignment, reachable scroll origin, returning after scrolling and enabling the grid after a native refresh. Add `&width=650`, `&width=950` or `&width=1300` to constrain available content width for one, two or three columns. Local browser checks passed 21 items for each of one through four columns, plus 16 existing virtual-scroll checks. The current logged-in X website still needs a separate check.
 
 Version 1.5.8 also bounds the percentage-sized outer portrait frame and its negative margin, preventing the photo from moving away from the banner. Container sizing now uses the feed column, preserving the header’s existing absolute-positioning context. Full-width banners remain capped at 200px; portraits at 145px with half-height overlap. All 66 automated tests passed. The outer-frame regression failed with the previous code and passed after the fix. Local profile checks cover direct links and outer frames, photo placement, name clearance and Default list restoration. The current logged-in X site still needs separate verification.
 
@@ -83,7 +83,7 @@ Version 1.5.7 uses the full feed width for profile titles, banners, details and 
 
 Version 1.5.5 keeps profile titles, banners, avatars, details and tabs outside the tweet timeline at a maximum width of 600px, shrinking to the available width on narrow screens. The tweet grid still expands to one through four columns. Original nodes and handlers are retained; Default list, disabling and navigation restore styles. All 60 automated tests passed, plus 19 flow-layout and 16 virtual-scroll profile checks (42 posts/6 pages). Wide and narrow geometry was checked locally; the current logged-in X profile still needs a separate check.
 
-Version 1.5.6 hides inline follow recommendations, including split heading/account/More cells, on grid pages so they cannot overlap posts. Native cells and Y offsets remain intact; hidden virtual cells measure zero height. Loaders, error/retry controls and account elements inside posts remain visible. Default list, disabling and navigation restore suggestions. All 62 automated tests passed. The recommendation test at `/incago?virtual=1&recommendations=1` passed 13 checks at each of one through four columns, including loading 42 posts; the flow-list test passed 11 checks. Add `&width=500`, `&width=800` or `&width=1000` for narrow content widths. The current logged-in X site still needs a separate check.
+Version 1.5.6 hides inline follow recommendations, including split heading/account/More cells, on grid pages so they cannot overlap posts. Native cells and Y offsets remain intact; hidden virtual cells measure zero height. Loaders, error/retry controls and account elements inside posts remain visible. Default list, disabling and navigation restore suggestions. All 62 automated tests passed. The recommendation test at `/incago?virtual=1&recommendations=1` passed 13 checks at each of one through four columns, including loading 42 posts; the flow-list test passed 11 checks. Add `&width=650`, `&width=950` or `&width=1300` for narrow content widths. The current logged-in X site still needs a separate check.
 
 ## Packaging and store status
 

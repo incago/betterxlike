@@ -1,5 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
+test.use({ viewport: { width: 1800, height: 1000 } });
+
 test.beforeEach(async ({ page }) => {
   // Keep fixture validation independent of accounts and external services.
   await page.route('**/*', route => {
@@ -16,7 +18,7 @@ async function runChecks(page, button, result) {
   expect(checks.filter(check => !check.pass)).toEqual([]);
 }
 
-for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+for (const [width, columns] of [[650, 1], [950, 2], [1300, 3], [1700, 4]]) {
   test(`ordinary list: ${columns} columns, native handlers and restoration`, async ({ page }) => {
     await page.goto(`/i/history?width=${width}`);
     await runChecks(page, '#run', 'previewResults');
@@ -46,7 +48,7 @@ for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
 }
 
 test('a pinned post and its timeline copy keep independent positions and heights', async ({ page }) => {
-  await page.goto('/incago?width=1320');
+  await page.goto('/incago?width=1700');
   const grid = page.locator('#timeline');
   await grid.evaluate(grid => {
     // A profile can show the same status at the top and in a thread farther down.
@@ -111,7 +113,7 @@ test('middle insertion preserves unique slots, row alignment and remounting', as
   }
 });
 
-for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+for (const [width, columns] of [[650, 1], [950, 2], [1300, 3], [1700, 4]]) {
   test(`ad replacement and removal: ${columns} columns remain aligned without overlaps`, async ({ page }) => {
     await page.goto(`/home?virtual=1&width=${width}`);
     await runChecks(page, '#run-refresh', 'refreshResults');
@@ -142,7 +144,7 @@ for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
   });
 }
 
-for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+for (const [width, columns] of [[650, 1], [950, 2], [1300, 3], [1700, 4]]) {
   test(`not interested: ${columns} columns stay aligned through feedback and undo`, async ({ page }) => {
     await page.goto(`/home?virtual=1&width=${width}`);
     await page.evaluate(() => enableTestGrids());
@@ -192,7 +194,7 @@ for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
   });
 }
 
-for (const [width, columns] of [[500, 1], [800, 2], [1000, 3], [1320, 4]]) {
+for (const [width, columns] of [[650, 1], [950, 2], [1300, 3], [1700, 4]]) {
   test(`delayed native offsets: ${columns} columns survive media growth after scrolling`, async ({ page }) => {
     await page.goto(`/i/history/likes?virtual=1&width=${width}`);
     await runChecks(page, '#run', 'previewResults');

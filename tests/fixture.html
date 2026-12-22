@@ -91,7 +91,7 @@
     const storageListeners = [];
     // Constrain available content width for repeatable responsive refresh tests.
     const fixtureWidth = Number(new URLSearchParams(location.search).get('width'));
-    if (fixtureWidth >= 320 && fixtureWidth <= 1280) {
+    if (fixtureWidth >= 320 && fixtureWidth <= 1800) {
       document.body.style.width = `${fixtureWidth}px`;
       document.body.style.maxWidth = '100%';
     }
@@ -242,7 +242,7 @@
       const grid = document.querySelector('[data-bxl-grid]');
       const cells = [...grid.querySelectorAll(':scope > [data-bxl-cell="tweet"]')];
       const width = grid.getBoundingClientRect().width;
-      const columns = width >= 1060 ? 4 : width >= 800 ? 3 : width >= 540 ? 2 : 1;
+      const columns = width >= 1520 ? 4 : width >= 1144 ? 3 : width >= 768 ? 2 : 1;
       const rects = cells.slice(0, columns + 1).map(cell => cell.getBoundingClientRect());
       check('responsive columns', getComputedStyle(grid).gridTemplateColumns.split(' ').length === columns);
       check('cards share the first row', rects.slice(0, columns).every(rect => Math.abs(rect.top - rects[0].top) < 1));

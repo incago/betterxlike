@@ -13,7 +13,7 @@ test('cached native offsets cannot misalign rows during remount or late media gr
   const layout = new window.BxlVirtualGrid((element, name, value = '') => element.setAttribute(name, value), () => {});
   t.after(() => layout.clear());
   const grid = window.document.querySelector('#grid');
-  grid.getBoundingClientRect = () => ({ width: 1200 });
+  grid.getBoundingClientRect = () => ({ width: 1600 });
   const cells = [...grid.children];
   let height = 500;
   cells.forEach((cell, index) => {

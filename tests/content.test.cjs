@@ -474,13 +474,13 @@ test("disabling and re-enabling halfway through the list keeps known column iden
 test("resizing regroups virtual rows and slots while preserving native geometry and tweet order", async (t) => {
   const page = setup(); t.after(page.close);
   const grid = page.document.querySelector("#timeline");
-  let width = 1200;
+  let width = 1600;
   grid.getBoundingClientRect = () => ({ width });
   grid.style.minHeight = "2300px";
   const cells = [...grid.querySelectorAll('[data-testid="cellInnerDiv"]')].slice(0, 5);
   cells[2].firstElementChild.getBoundingClientRect = () => ({ height: 800 });
   await page.settle();
-  for (const [nextWidth, columns] of [[1200, 4], [1060, 4], [1059, 3], [800, 3], [799, 2], [650, 2], [540, 2], [539, 1], [320, 1], [650, 2], [1200, 4]]) {
+  for (const [nextWidth, columns] of [[2000, 4], [1520, 4], [1519, 3], [1144, 3], [1143, 2], [768, 2], [767, 1], [560, 1], [320, 1], [800, 2], [1600, 4]]) {
     width = nextWidth;
     page.window.dispatchEvent(new page.window.Event("resize")); await page.settle();
     assert.equal(grid.style.getPropertyValue("--bxl-columns"), String(columns));
@@ -509,18 +509,18 @@ test("ordinary flow lists use the same responsive columns and restore on disable
   const page = setup(); t.after(page.close);
   const grid = page.document.querySelector("#timeline");
   for (const cell of grid.children) cell.removeAttribute("style");
-  let width = 900;
+  let width = 1200;
   grid.getBoundingClientRect = () => ({ width });
   await page.settle();
   assert.equal(grid.dataset.bxlLayout, "flow");
   assert.equal(grid.style.getPropertyValue("--bxl-columns"), "3");
-  width = 650;
+  width = 800;
   page.window.dispatchEvent(new page.window.Event("resize")); await page.settle();
   assert.equal(grid.style.getPropertyValue("--bxl-columns"), "2");
-  width = 400;
+  width = 560;
   page.window.dispatchEvent(new page.window.Event("resize")); await page.settle();
   assert.equal(grid.style.getPropertyValue("--bxl-columns"), "1");
-  width = 1300;
+  width = 1600;
   page.window.dispatchEvent(new page.window.Event("resize")); await page.settle();
   assert.equal(grid.style.getPropertyValue("--bxl-columns"), "4");
   page.setEnabled(false); await page.settle();

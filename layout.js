@@ -4,6 +4,10 @@
 (() => {
   "use strict";
 
+  const MIN_CARD_WIDTH = 360;
+  const GAP = 16; // Also used for both outer gutters.
+  const MAX_COLUMNS = 4;
+
   class VirtualGrid {
     constructor(mark, schedule) {
       this.mark = mark;
@@ -244,8 +248,8 @@
       }
       this.observe(grid);
       for (const { card } of records) if (card) this.observe(card);
-      const width = grid.getBoundingClientRect().width || 1060;
-      const columns = width >= 1060 ? 4 : width >= 800 ? 3 : width >= 540 ? 2 : 1;
+      const width = grid.getBoundingClientRect().width || (MAX_COLUMNS * (MIN_CARD_WIDTH + GAP) + GAP);
+      const columns = Math.max(1, Math.min(MAX_COLUMNS, Math.floor((width - GAP) / (MIN_CARD_WIDTH + GAP))));
 
       if (!virtual) {
         for (const element of [...this.styles.keys()]) if (element !== grid) this.release(element);
@@ -256,7 +260,7 @@
       }
 
       this.set(grid, "--bxl-columns", String(columns));
-      const cardWidth = Math.max(1, (width - 32 - 16 * (columns - 1)) / columns);
+      const cardWidth = Math.max(1, (width - GAP * (columns + 1)) / columns);
       const tweets = records.filter(record => record.article);
       const first = tweets[0];
       const anchor = tweets.find(record => this.indices.has(record.key));
@@ -276,7 +280,7 @@
       for (const record of records) {
         if (!record.article) {
           this.set(record.cell, "--bxl-width", `${width - 32}px`);
-          this.set(record.cell, "--bxl-left", "16px");
+          this.set(record.cell, "--bxl-left", `${GAP}px`);
           continue;
         }
         record.index = this.indices.get(record.key);
@@ -284,7 +288,7 @@
         record.row = Math.floor(record.index / columns);
         this.mark(record.cell, "data-bxl-index", String(record.index));
         this.set(record.cell, "--bxl-width", `${cardWidth}px`);
-        this.set(record.cell, "--bxl-left", `${16 + record.column * (cardWidth + 16)}px`);
+        this.set(record.cell, "--bxl-left", `${GAP + record.column * (cardWidth + GAP)}px`);
       }
       // Read the natural card height after assigning its column width. The card
       // never gets a fixed height, so late images/video/text can resize it.
