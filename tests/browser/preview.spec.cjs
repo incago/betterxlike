@@ -117,9 +117,12 @@ for (const [width, columns] of [[650, 1], [950, 2], [1300, 3], [1700, 4]]) {
   test(`ad replacement and removal: ${columns} columns remain aligned without overlaps`, async ({ page }) => {
     await page.goto(`/home?virtual=1&width=${width}`);
     await runChecks(page, '#run-refresh', 'refreshResults');
-    const aligned = () => page.locator('[data-bxl-cell="tweet"]').evaluateAll(cells => {
-      if (!cells.length) return false; // X may be between unmount and remount.
-      const columns = Number(cells[0].parentElement.style.getPropertyValue('--bxl-columns'));
+    const aligned = () => page.evaluate(columns => {
+      // Query and measure in one browser task so virtual scrolling cannot detach cells in between.
+      const grid = document.querySelector('#timeline');
+      if (Number(grid?.style.getPropertyValue('--bxl-columns')) !== columns) return false;
+      const cells = grid.querySelectorAll(':scope > [data-bxl-cell="tweet"]');
+      if (cells.length < columns + 1) return false;
       const rows = new Map();
       for (const [index, cell] of cells.entries()) {
         if (Number(cell.dataset.bxlIndex) !== index) return false;
@@ -130,7 +133,7 @@ for (const [width, columns] of [[650, 1], [950, 2], [1300, 3], [1700, 4]]) {
       const bounds = [...rows.values()];
       return bounds.every((row, index) => row.every(rect => Math.abs(rect.top - row[0].top) < 2) &&
         (!index || row[0].top >= Math.max(...bounds[index - 1].map(rect => rect.bottom))));
-    });
+    }, columns);
     for (let replacement = 0; replacement < 5; replacement++) {
       await page.evaluate(() => window.replacePreviewPost(1));
       await expect.poll(aligned).toBe(true);
